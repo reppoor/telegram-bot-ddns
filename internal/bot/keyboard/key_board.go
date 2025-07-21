@@ -106,31 +106,37 @@ func GenerateSubMenuKeyboard(ID uint, Ban bool) *tgbotapi.InlineKeyboardMarkup {
 	// 第一行：状态相关按钮，拆成两行，减少拥挤
 	row1 := tgbotapi.NewInlineKeyboardRow(
 		tgbotapi.NewInlineKeyboardButtonData(banText, fmt.Sprintf("%d-ban", ID)),
-		tgbotapi.NewInlineKeyboardButtonData("✏️记录变更", fmt.Sprintf("%d-record", ID)),
 	)
 	row2 := tgbotapi.NewInlineKeyboardRow(
+		tgbotapi.NewInlineKeyboardButtonData("🧷更新域名", fmt.Sprintf("%d-domain", ID)),
+		tgbotapi.NewInlineKeyboardButtonData("🔀更新转发", fmt.Sprintf("%d-forward", ID)),
+		tgbotapi.NewInlineKeyboardButtonData("📌更新端口", fmt.Sprintf("%d-port", ID)),
+	)
+	row3 := tgbotapi.NewInlineKeyboardRow(
+		tgbotapi.NewInlineKeyboardButtonData("✏️记录变更", fmt.Sprintf("%d-record", ID)),
 		tgbotapi.NewInlineKeyboardButtonData("⚙️ 权重", fmt.Sprintf("%d-weight", ID)),
 		tgbotapi.NewInlineKeyboardButtonData("↕️ 排序", fmt.Sprintf("%d-sort", ID)),
 	)
 
 	// 第二组：解析相关操作
-	row3 := tgbotapi.NewInlineKeyboardRow(
+	row4 := tgbotapi.NewInlineKeyboardRow(
+		tgbotapi.NewInlineKeyboardButtonData("📝 更新备注", fmt.Sprintf("%d-note", ID)),
 		tgbotapi.NewInlineKeyboardButtonData("🌐 获取IP", fmt.Sprintf("%d-getIp", ID)),
 		tgbotapi.NewInlineKeyboardButtonData("📡 解析记录", fmt.Sprintf("%d-parse", ID)),
 	)
-	row4 := tgbotapi.NewInlineKeyboardRow(
+	row5 := tgbotapi.NewInlineKeyboardRow(
 		tgbotapi.NewInlineKeyboardButtonData("🔄 检测解析", fmt.Sprintf("%d-checkAndParse", ID)),
 	)
 
 	// 第三组：删除和退出操作
-	row5 := tgbotapi.NewInlineKeyboardRow(
+	row6 := tgbotapi.NewInlineKeyboardRow(
 		tgbotapi.NewInlineKeyboardButtonData("❌ 删除记录", fmt.Sprintf("%d-del", ID)),
 	)
-	row6 := tgbotapi.NewInlineKeyboardRow(
+	row7 := tgbotapi.NewInlineKeyboardRow(
 		tgbotapi.NewInlineKeyboardButtonData("🔙 返回", fmt.Sprintf("%d-back", ID)),
 		tgbotapi.NewInlineKeyboardButtonData("🔚 退出", fmt.Sprintf("%d-exit", ID)),
 	)
 
-	keyboard := tgbotapi.NewInlineKeyboardMarkup(row1, row2, row3, row4, row5, row6)
+	keyboard := tgbotapi.NewInlineKeyboardMarkup(row1, row2, row3, row4, row5, row6, row7)
 	return &keyboard
 }

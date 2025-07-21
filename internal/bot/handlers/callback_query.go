@@ -56,6 +56,71 @@ func CallbackQuery(bot *tgbotapi.BotAPI, update tgbotapi.Update, Config *config.
 			ID := levels[0]
 			action := levels[1]
 			switch action {
+			case "domain":
+				fmt.Println("更新域名, domain:", ID)
+				userID := update.CallbackQuery.From.ID
+				chatID := update.CallbackQuery.Message.Chat.ID
+				messageID := update.CallbackQuery.Message.MessageID
+
+				userState[userID] = "awaiting_domain_input"
+				userMeta[userID] = map[string]string{"id": ID}
+
+				editMsg := tgbotapi.NewEditMessageText(chatID, messageID, fmt.Sprintf("你正在为 ID `%s` 更新域名，请发送新的域名", ID))
+				editMsg.ParseMode = "Markdown"
+
+				sentMsg, err := bot.Send(editMsg)
+				if err == nil {
+					userLastPromptMessage[userID] = sentMsg
+				}
+			case "forward":
+				fmt.Println("更新转发, forward:", ID)
+				userID := update.CallbackQuery.From.ID
+				chatID := update.CallbackQuery.Message.Chat.ID
+				messageID := update.CallbackQuery.Message.MessageID
+
+				userState[userID] = "awaiting_forward_input"
+				userMeta[userID] = map[string]string{"id": ID}
+
+				editMsg := tgbotapi.NewEditMessageText(chatID, messageID, fmt.Sprintf("你正在为 ID `%s` 更新转发域名，请发送新的转发域名", ID))
+				editMsg.ParseMode = "Markdown"
+
+				sentMsg, err := bot.Send(editMsg)
+				if err == nil {
+					userLastPromptMessage[userID] = sentMsg
+				}
+			case "port":
+				fmt.Println("更新端口, port:", ID)
+				userID := update.CallbackQuery.From.ID
+				chatID := update.CallbackQuery.Message.Chat.ID
+				messageID := update.CallbackQuery.Message.MessageID
+
+				userState[userID] = "awaiting_port_input"
+				userMeta[userID] = map[string]string{"id": ID}
+
+				editMsg := tgbotapi.NewEditMessageText(chatID, messageID, fmt.Sprintf("你正在为 ID `%s` 更新端口，请发送新的端口（整数）", ID))
+				editMsg.ParseMode = "Markdown"
+
+				sentMsg, err := bot.Send(editMsg)
+				if err == nil {
+					userLastPromptMessage[userID] = sentMsg
+				}
+			case "note":
+				fmt.Println("更新备注, note:", ID)
+				userID := update.CallbackQuery.From.ID
+				chatID := update.CallbackQuery.Message.Chat.ID
+				messageID := update.CallbackQuery.Message.MessageID
+
+				userState[userID] = "awaiting_note_input"
+				userMeta[userID] = map[string]string{"id": ID}
+
+				editMsg := tgbotapi.NewEditMessageText(chatID, messageID, fmt.Sprintf("你正在为 ID `%s` 更新备注，请发送新的备注信息", ID))
+				editMsg.ParseMode = "Markdown"
+
+				sentMsg, err := bot.Send(editMsg)
+				if err == nil {
+					userLastPromptMessage[userID] = sentMsg
+				}
+
 			case "record":
 				// 处理封禁操作
 				fmt.Println("执行变更记录操作, ID:", data)
@@ -749,6 +814,154 @@ func HandleMessage(bot *tgbotapi.BotAPI, update tgbotapi.Update, Config *config.
 			delete(userState, userID)
 			delete(userMeta, userID)
 		}
+	case "awaiting_domain_input":
+		db.InitDB()
 
+		idStr := userMeta[userID]["id"]
+
+		_, err := repository.UpdateDomain(idStr, text)
+		if err != nil {
+			_, _ = bot.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("❌ 域名更新失败：%v", err)))
+		} else {
+			DomainInfo, err := repository.GetDomainIDInfo(idStr)
+			if err != nil {
+				// 查询失败，发普通成功提示
+				_, _ = bot.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("✅ 域名更新成功：ID %s → 域名 %s", idStr, text)))
+			} else {
+				// 计算解禁时间
+				DomainInfoText := utils.DomainInfoText(DomainInfo, Config)
+				HeadText := fmt.Sprintf("✅ 域名更新成功：ID %d → 域名 %s\n", DomainInfo.ID, text)
+				promptMsg, ok := userLastPromptMessage[userID]
+				if !ok {
+					msg := tgbotapi.NewMessage(chatID, HeadText+DomainInfoText)
+					msg.ParseMode = "Markdown" // 这里设置 Markdown 解析
+					msg.ReplyMarkup = keyboard.GenerateSubMenuKeyboard(DomainInfo.ID, DomainInfo.Ban)
+					_, _ = bot.Send(msg)
+				} else {
+					edit := tgbotapi.NewEditMessageText(promptMsg.Chat.ID, promptMsg.MessageID, HeadText+DomainInfoText)
+					edit.ParseMode = "Markdown" // 这里也设置
+					edit.ReplyMarkup = keyboard.GenerateSubMenuKeyboard(DomainInfo.ID, DomainInfo.Ban)
+					_, _ = bot.Send(edit)
+					delete(userLastPromptMessage, userID)
+				}
+			}
+
+			// 清理用户状态
+			delete(userState, userID)
+			delete(userMeta, userID)
+		}
+	case "awaiting_forward_input":
+		db.InitDB()
+
+		idStr := userMeta[userID]["id"]
+
+		_, err := repository.UpdateForwardDomain(idStr, text)
+		if err != nil {
+			_, _ = bot.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("❌ 转发域名更新失败：%v", err)))
+		} else {
+			DomainInfo, err := repository.GetDomainIDInfo(idStr)
+			if err != nil {
+				// 查询失败，发普通成功提示
+				_, _ = bot.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("✅ 转发域名更新成功：ID %s → 转发域名 %s", idStr, text)))
+			} else {
+				// 计算解禁时间
+				DomainInfoText := utils.DomainInfoText(DomainInfo, Config)
+				HeadText := fmt.Sprintf("✅ 转发域名更新成功：ID %d → 域名 %s\n", DomainInfo.ID, text)
+				promptMsg, ok := userLastPromptMessage[userID]
+				if !ok {
+					msg := tgbotapi.NewMessage(chatID, HeadText+DomainInfoText)
+					msg.ParseMode = "Markdown" // 这里设置 Markdown 解析
+					msg.ReplyMarkup = keyboard.GenerateSubMenuKeyboard(DomainInfo.ID, DomainInfo.Ban)
+					_, _ = bot.Send(msg)
+				} else {
+					edit := tgbotapi.NewEditMessageText(promptMsg.Chat.ID, promptMsg.MessageID, HeadText+DomainInfoText)
+					edit.ParseMode = "Markdown" // 这里也设置
+					edit.ReplyMarkup = keyboard.GenerateSubMenuKeyboard(DomainInfo.ID, DomainInfo.Ban)
+					_, _ = bot.Send(edit)
+					delete(userLastPromptMessage, userID)
+				}
+			}
+
+			// 清理用户状态
+			delete(userState, userID)
+			delete(userMeta, userID)
+		}
+	case "awaiting_note_input":
+		db.InitDB()
+
+		idStr := userMeta[userID]["id"]
+
+		_, err := repository.UpdateISP(idStr, text)
+		if err != nil {
+			_, _ = bot.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("❌ 备注更新失败：%v", err)))
+		} else {
+			DomainInfo, err := repository.GetDomainIDInfo(idStr)
+			if err != nil {
+				// 查询失败，发普通成功提示
+				_, _ = bot.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("✅ 备注更新成功：ID %s → 备注 %s", idStr, text)))
+			} else {
+				// 计算解禁时间
+				DomainInfoText := utils.DomainInfoText(DomainInfo, Config)
+				HeadText := fmt.Sprintf("✅ 备注更新成功：ID %d → 备注 %s\n", DomainInfo.ID, text)
+				promptMsg, ok := userLastPromptMessage[userID]
+				if !ok {
+					msg := tgbotapi.NewMessage(chatID, HeadText+DomainInfoText)
+					msg.ParseMode = "Markdown" // 这里设置 Markdown 解析
+					msg.ReplyMarkup = keyboard.GenerateSubMenuKeyboard(DomainInfo.ID, DomainInfo.Ban)
+					_, _ = bot.Send(msg)
+				} else {
+					edit := tgbotapi.NewEditMessageText(promptMsg.Chat.ID, promptMsg.MessageID, HeadText+DomainInfoText)
+					edit.ParseMode = "Markdown" // 这里也设置
+					edit.ReplyMarkup = keyboard.GenerateSubMenuKeyboard(DomainInfo.ID, DomainInfo.Ban)
+					_, _ = bot.Send(edit)
+					delete(userLastPromptMessage, userID)
+				}
+			}
+
+			// 清理用户状态
+			delete(userState, userID)
+			delete(userMeta, userID)
+		}
+	case "awaiting_port_input":
+		db.InitDB()
+		port, err := strconv.Atoi(text)
+		if err != nil {
+			_, _ = bot.Send(tgbotapi.NewMessage(chatID, "⚠️ 请输入有效的整数作为端口"))
+			return
+		}
+
+		idStr := userMeta[userID]["id"]
+
+		_, err = repository.UpdatePort(idStr, port)
+		if err != nil {
+			_, _ = bot.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("❌ 端口更新失败：%v", err)))
+		} else {
+			DomainInfo, err := repository.GetDomainIDInfo(idStr)
+			if err != nil {
+				// 查询失败，发普通成功提示
+				_, _ = bot.Send(tgbotapi.NewMessage(chatID, fmt.Sprintf("✅ 端口更新成功：ID %s → 端口 %d", idStr, port)))
+			} else {
+				// 计算解禁时间
+				DomainInfoText := utils.DomainInfoText(DomainInfo, Config)
+				HeadText := fmt.Sprintf("✅ 端口更新成功：ID %d → 端口 %d\n", DomainInfo.ID, port)
+				promptMsg, ok := userLastPromptMessage[userID]
+				if !ok {
+					msg := tgbotapi.NewMessage(chatID, HeadText+DomainInfoText)
+					msg.ParseMode = "Markdown" // 这里设置 Markdown 解析
+					msg.ReplyMarkup = keyboard.GenerateSubMenuKeyboard(DomainInfo.ID, DomainInfo.Ban)
+					_, _ = bot.Send(msg)
+				} else {
+					edit := tgbotapi.NewEditMessageText(promptMsg.Chat.ID, promptMsg.MessageID, HeadText+DomainInfoText)
+					edit.ParseMode = "Markdown" // 这里也设置
+					edit.ReplyMarkup = keyboard.GenerateSubMenuKeyboard(DomainInfo.ID, DomainInfo.Ban)
+					_, _ = bot.Send(edit)
+					delete(userLastPromptMessage, userID)
+				}
+			}
+
+			// 清理用户状态
+			delete(userState, userID)
+			delete(userMeta, userID)
+		}
 	}
 }
